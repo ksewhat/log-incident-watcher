@@ -1,0 +1,64 @@
+# GitHub Actions workflow 이름
+# GitHub Repository의 Actions 탭에서 이 이름으로 표시됨
+name: Go CI
+
+# 이 workflow가 언제 실행될지 정의
+on:
+  # main 브랜치에 push될 때 CI 실행
+  push:
+    branches:
+      - main
+
+  # main 브랜치 대상으로 Pull Request가 생성/업데이트될 때 CI 실행
+  pull_request:
+    branches:
+      - main
+
+# 실제 실행할 작업들의 묶음
+jobs:
+  # job 이름. 내부 식별자이므로 자유롭게 정할 수 있음
+  build:
+    # GitHub Actions 화면에 표시되는 job 이름
+    name: Build and Test
+
+    # GitHub가 제공하는 Ubuntu 최신 러너 환경에서 실행
+    # 내 로컬 Ubuntu VM이 아니라 GitHub 서버 위의 임시 Linux 환경
+    runs-on: ubuntu-latest
+
+    # job 안에서 순서대로 실행되는 단계들
+    steps:
+      # 1단계: GitHub 저장소의 소스코드를 Actions 실행 환경으로 가져옴
+      # 이 단계가 있어야 go.mod, main.go 같은 파일을 CI 서버에서 볼 수 있음
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      # 2단계: Go 실행 환경 설치
+      # 로컬 PC에 Go가 설치되어 있어도 GitHub Actions 러너에는 별도로 설치해야 함
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          # 프로젝트에서 사용할 Go 버전
+          # 로컬 Go 버전과 크게 다르면 빌드 결과가 달라질 수 있으므로 맞춰주는 것이 좋음
+          go-version: '1.23'
+
+      # 3단계: Go 코드 포맷 검사
+      # gofmt -l . 은 포맷이 맞지 않는 파일명을 출력함
+      # test -z 는 출력이 비어 있을 때만 성공 처리
+      # 즉, gofmt가 필요한 파일이 있으면 CI 실패
+      - name: Check Go formatting
+        run: |
+          test -z "$(gofmt -l .)"
+
+      # 4단계: Go 테스트 실행
+      # ./... 은 현재 모듈의 모든 패키지를 의미
+      # 지금은 테스트 파일이 없어도 컴파일 검증 용도로 의미가 있음
+      - name: Run tests
+        run: |
+          go test ./...
+
+      # 5단계: 실제 바이너리 빌드
+      # 코드가 실행 파일로 정상 빌드되는지 확인
+      # 생성된 바이너리는 CI 임시 환경에만 만들어지고 GitHub repo에는 올라가지 않음
+      - name: Build binary
+        run: |
+          go build -o log-incident-watcher
