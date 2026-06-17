@@ -1,0 +1,10 @@
+# Go build output
+log-incident-watcher
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
